@@ -9,6 +9,7 @@ import QtQuick.Layouts
 import "components" as Components
 import org.kde.coreaddons as KCoreAddons
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5Support
@@ -573,6 +574,9 @@ ColumnLayout {
                                     property real dark_brightness_multiplier: 1.0; \
                                     property bool plasma_follows_scheme: true; \
                                     property bool pywal_follows_scheme: true; \
+                                    property bool auto_mode: false; \
+                                    property real auto_mode_dark_threshold: 45; \
+                                    property real auto_mode_light_threshold: 55; \
                                     property bool disable_konsole: false; \
                                     property string iconslight; \
                                     property string iconsdark; \
@@ -1160,7 +1164,7 @@ ColumnLayout {
                                         id: darkModeHelpPopup
                                         x: darkModeHelpBtn.width / 2
                                         y: darkModeHelpBtn.height
-                                        text: "<strong>Follow color scheme</strong> applies only for Material You color schemes when changed by you or other programs"
+                                        text: "<strong>Follow color scheme</strong> applies only for Material You color schemes when changed by you or other programs<br><strong>Auto</strong> switches between light and dark depending on the brightness of the wallpaper or solid color"
                                     }
                                 }
                             }
@@ -1217,7 +1221,7 @@ ColumnLayout {
                                     }
 
                                     PlasmaComponents3.RadioButton {
-                                        checked: !plasmaEnableDark.checked && !plasmaFollowScheme.checked//settings.light
+                                        checked: !plasmaEnableDark.checked && !plasmaFollowScheme.checked && !plasmaAuto.checked//settings.light
                                         text: qsTr("Disabled")
 
                                         ButtonGroup.group: plasmaModeGroup
@@ -1229,6 +1233,16 @@ ColumnLayout {
                                         text: qsTr("Follow color scheme")
                                         onCheckedChanged: {
                                             settings.plasma_follows_scheme = checked;
+                                        }
+                                        ButtonGroup.group: plasmaModeGroup
+                                    }
+
+                                    PlasmaComponents3.RadioButton {
+                                        id: plasmaAuto
+                                        checked: settings.auto_mode
+                                        text: qsTr("Auto")
+                                        onCheckedChanged: {
+                                            settings.auto_mode = checked;
                                         }
                                         ButtonGroup.group: plasmaModeGroup
                                     }
@@ -2187,6 +2201,197 @@ ColumnLayout {
                                         x: parent.width / 2
                                         y: parent.height
                                         text: "Only extract colors from screenshot after changing wallpaper plugin. This option makes sense for wallpaper plugins that display an animated loop that never stops. Makes the color extraction run only a single time instead of detecting every change."
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                PlasmaComponents3.Label {
+                                    text: "Auto mode threshold"
+                                    Layout.alignment: Qt.AlignLeft
+                                }
+
+                                PlasmaComponents3.ToolButton {
+                                    icon.name: "help-contents"
+
+                                    hoverEnabled: true
+                                    onClicked: autoModeThresholdPopup.open()
+
+                                    PlasmaComponents3.ToolTip {
+                                        id: autoModeThresholdPopup
+                                        x: parent.width / 2
+                                        y: parent.height
+                                        text: "Brightness of the wallpaper, from 0 (black) to 100 (white).\nAuto mode uses dark mode below the left value and light mode above the right value. Between both the current mode is kept, so borderline wallpapers don't switch back and forth. Use the same value in both to always get the same result for a wallpaper."
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                PlasmaComponents3.Label {
+                                    text: "dark"
+                                }
+
+                                PlasmaComponents3.SpinBox {
+                                    id: autoModeDarkThreshold
+                                    from: 0
+                                    to: autoModeThresholdSlider.second.value
+                                    onValueModified: {
+                                        autoModeThresholdSlider.first.value = value;
+                                        settings.auto_mode_dark_threshold = value;
+                                    }
+                                }
+
+                                PlasmaComponents3.RangeSlider {
+                                    id: autoModeThresholdSlider
+                                    Layout.fillWidth: true
+                                    from: 0
+                                    to: 100
+                                    stepSize: 1
+                                    snapMode: PlasmaComponents3.RangeSlider.SnapAlways
+
+                                    // value of the handle while it is being moved, -1 when there is nothing to save
+                                    property real pendingDark: -1
+                                    property real pendingLight: -1
+
+                                    // same groove as PlasmaComponents3.RangeSlider, but the highlighted
+                                    // areas are the ones where the mode is decided (outside of the handles)
+                                    // the area in the middle keeps the current mode
+                                    background: KSvg.FrameSvgItem {
+                                        imagePath: "widgets/slider"
+                                        prefix: "groove"
+                                        implicitWidth: Kirigami.Units.gridUnit * 8
+                                        implicitHeight: margins.top + margins.bottom
+                                        width: autoModeThresholdSlider.availableWidth
+                                        height: implicitHeight
+                                        anchors.centerIn: parent
+                                        scale: autoModeThresholdSlider.mirrored ? -1 : 1
+                                        opacity: autoModeThresholdSlider.enabled ? 1 : 0.6
+
+                                        KSvg.FrameSvgItem {
+                                            imagePath: "widgets/slider"
+                                            prefix: "groove-highlight"
+                                            x: 0
+                                            width: autoModeThresholdSlider.first.position * parent.width
+                                            height: parent.height
+                                        }
+
+                                        KSvg.FrameSvgItem {
+                                            imagePath: "widgets/slider"
+                                            prefix: "groove-highlight"
+                                            x: autoModeThresholdSlider.second.position * parent.width
+                                            width: parent.width - x
+                                            height: parent.height
+                                        }
+                                    }
+                                }
+
+                                PlasmaComponents3.SpinBox {
+                                    id: autoModeLightThreshold
+                                    from: autoModeThresholdSlider.first.value
+                                    to: 100
+                                    onValueModified: {
+                                        autoModeThresholdSlider.second.value = value;
+                                        settings.auto_mode_light_threshold = value;
+                                    }
+                                }
+
+                                PlasmaComponents3.Label {
+                                    text: "light"
+                                }
+
+                                // show the saved values, unless the user is moving the handle
+                                Binding {
+                                    target: autoModeThresholdSlider.first
+                                    property: "value"
+                                    value: Math.round(settings.auto_mode_dark_threshold)
+                                    when: !autoModeThresholdSlider.first.pressed && autoModeThresholdSlider.pendingDark < 0
+                                }
+
+                                Binding {
+                                    target: autoModeThresholdSlider.second
+                                    property: "value"
+                                    value: Math.round(settings.auto_mode_light_threshold)
+                                    when: !autoModeThresholdSlider.second.pressed && autoModeThresholdSlider.pendingLight < 0
+                                }
+
+                                // the second handle of PlasmaComponents3.RangeSlider is not rounded to whole
+                                // pixels like the first one, so it looks blurry and out of line
+                                Binding {
+                                    target: autoModeThresholdSlider.second.handle
+                                    property: "x"
+                                    value: Math.round(autoModeThresholdSlider.leftPadding + autoModeThresholdSlider.second.visualPosition * (autoModeThresholdSlider.availableWidth - autoModeThresholdSlider.second.handle.width))
+                                    restoreMode: Binding.RestoreNone
+                                }
+
+                                Binding {
+                                    target: autoModeThresholdSlider.second.handle
+                                    property: "y"
+                                    value: Math.round(autoModeThresholdSlider.topPadding + (autoModeThresholdSlider.availableHeight - autoModeThresholdSlider.second.handle.height) / 2)
+                                    restoreMode: Binding.RestoreNone
+                                }
+
+                                // follow the handles while they move
+                                Binding {
+                                    target: autoModeDarkThreshold
+                                    property: "value"
+                                    value: Math.round(autoModeThresholdSlider.first.value)
+                                }
+
+                                Binding {
+                                    target: autoModeLightThreshold
+                                    property: "value"
+                                    value: Math.round(autoModeThresholdSlider.second.value)
+                                }
+
+                                // save only when the handle is released (or moved with the keyboard)
+                                // to avoid applying the theme again on every step
+                                // the value is kept while moving because the saved one
+                                // would replace it as soon as the handle is released
+                                Connections {
+                                    target: autoModeThresholdSlider.first
+
+                                    function onValueChanged() {
+                                        if (autoModeThresholdSlider.first.pressed) {
+                                            autoModeThresholdSlider.pendingDark = autoModeThresholdSlider.first.value;
+                                        }
+                                    }
+
+                                    function onPressedChanged() {
+                                        if (!autoModeThresholdSlider.first.pressed && autoModeThresholdSlider.pendingDark >= 0) {
+                                            settings.auto_mode_dark_threshold = Math.round(autoModeThresholdSlider.pendingDark);
+                                            autoModeThresholdSlider.pendingDark = -1;
+                                        }
+                                    }
+
+                                    function onMoved() {
+                                        if (!autoModeThresholdSlider.first.pressed) {
+                                            settings.auto_mode_dark_threshold = Math.round(autoModeThresholdSlider.first.value);
+                                        }
+                                    }
+                                }
+
+                                Connections {
+                                    target: autoModeThresholdSlider.second
+
+                                    function onValueChanged() {
+                                        if (autoModeThresholdSlider.second.pressed) {
+                                            autoModeThresholdSlider.pendingLight = autoModeThresholdSlider.second.value;
+                                        }
+                                    }
+
+                                    function onPressedChanged() {
+                                        if (!autoModeThresholdSlider.second.pressed && autoModeThresholdSlider.pendingLight >= 0) {
+                                            settings.auto_mode_light_threshold = Math.round(autoModeThresholdSlider.pendingLight);
+                                            autoModeThresholdSlider.pendingLight = -1;
+                                        }
+                                    }
+
+                                    function onMoved() {
+                                        if (!autoModeThresholdSlider.second.pressed) {
+                                            settings.auto_mode_light_threshold = Math.round(autoModeThresholdSlider.second.value);
+                                        }
                                     }
                                 }
                             }
