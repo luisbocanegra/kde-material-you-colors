@@ -537,7 +537,7 @@ def main():
 
         # Update light mode
         light_mode_watcher = plasma_utils.update_light_mode(
-            config, light_mode_watcher, first_run
+            config, light_mode_watcher, first_run, wallpaper
         )
 
         group1 = (
