@@ -43,6 +43,10 @@ class Configs:
         if options["plasma_follows_scheme"]:
             options["light"] = None
 
+        # auto mode decides light/dark from the wallpaper, ignore fixed value
+        if options["auto_mode"]:
+            options["light"] = None
+
         if options["pywal_follows_scheme"]:
             options["pywal_light"] = None
 
@@ -171,6 +175,9 @@ class Configs:
             "startup_delay": [args.startup_delay, 0, 1],
             "plasma_follows_scheme": [None, None, 0],
             "pywal_follows_scheme": [None, None, 0],
+            "auto_mode": [None, False, 0],
+            "auto_mode_dark_threshold": [None, 45, 2],
+            "auto_mode_light_threshold": [None, 55, 2],
             "main_loop_delay": [args.main_loop_delay, 1, 2],
             "screenshot_delay": [args.screenshot_delay, 900, 2],
             "once_after_change": [args.once_after_change, False, 0],

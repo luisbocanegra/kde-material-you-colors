@@ -47,6 +47,7 @@ Help/Support/Discussion about my projects
 - Start automatically on login
 - Make titlebar darker to match specified applications like terminals, code editors and other programs themed by pywal
 - Follow Plasma Material You Dark/Light change to work with theme schedulers like [Koi](https://github.com/baduhai/Koi)
+- Optional Auto mode to switch between light and dark depending on the brightness of the wallpaper
 - **Plasma addons**
   - Tint [SierraBreeze](https://github.com/kay0u/SierraBreeze) window decoration buttons
   - TitleBar opacity control for [Klassy](https://github.com/paulmcauley/klassy) and [SierraBreezeEnhanced](https://github.com/kupiqu/SierraBreezeEnhanced) window decorations

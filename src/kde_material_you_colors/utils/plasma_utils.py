@@ -8,6 +8,7 @@ from kde_material_you_colors.schemeconfigs import ThemeConfig
 from kde_material_you_colors.config import Configs
 from kde_material_you_colors.utils.utils import Watcher
 from kde_material_you_colors.utils import plasma_utils
+from kde_material_you_colors.utils import auto_mode_utils
 
 
 def make_scheme(schemes: ThemeConfig):
@@ -228,7 +229,25 @@ def plasma_darker_header(schemes):
         logging.error(f"Error:\n{e}")
 
 
-def update_light_mode(config: Configs, light_mode_watcher: Watcher, first_run: bool):
+def update_light_mode(
+    config: Configs, light_mode_watcher: Watcher, first_run: bool, wallpaper=None
+):
+    if config.read("auto_mode") and wallpaper is not None:
+        # neutral zone keeps the previous mode, on startup use the current scheme
+        previous = light_mode_watcher.value
+        if previous is None:
+            previous = kde_globals_light()
+        auto_light = auto_mode_utils.detect_light(
+            wallpaper,
+            previous,
+            config.read("auto_mode_dark_threshold"),
+            config.read("auto_mode_light_threshold"),
+        )
+        # if the wallpaper can't be analyzed continue with the regular logic
+        if auto_light is not None:
+            light_mode_watcher.set_value(auto_light)
+            return light_mode_watcher
+
     if config.read("light") is not None:
         light_mode_watcher.set_value(config.read("light"))
 
